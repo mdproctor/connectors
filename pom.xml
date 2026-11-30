@@ -142,6 +142,16 @@ Zero heavy dependencies — HTTP-based connectors use java.net.http only.</descr
         <artifactId>cloudevents-core</artifactId>
         <version>4.0.1</version>
       </dependency>
+      <dependency>
+        <groupId>io.casehub</groupId>
+        <artifactId>casehub-desiredstate-goal-core</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.casehub</groupId>
+        <artifactId>casehub-desiredstate-goal-playbook</artifactId>
+        <version>${project.version}</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 

@@ -1,0 +1,18 @@
+goal: signal-registered
+description: "Signal number registered and verified via signal-cli"
+requires:
+  - signal-cli-running
+  - sms-receive
+satisfied-when:
+  - health-check:
+      url: http://localhost:7583/api/v1/rpc
+      expected-status: 200
+achieve:
+  - http:
+      method: POST
+      url: http://localhost:7583/api/v1/register
+  - wait-for-sms:
+      timeout: 120s
+  - http:
+      method: POST
+      url: http://localhost:7583/api/v1/verify

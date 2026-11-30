@@ -1,0 +1,9 @@
+goal: sms-receive
+description: "SMS receive capability available for verification codes"
+satisfied-when:
+  - capability-check:
+      capability: sms
+      sub: receive
+achieve:
+  - manual:
+      instruction: "Configure an SMS provider (e.g. Twilio, Numbrrs) with receive capability"

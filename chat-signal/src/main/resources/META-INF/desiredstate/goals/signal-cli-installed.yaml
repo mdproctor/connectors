@@ -1,0 +1,14 @@
+goal: signal-cli-installed
+description: "signal-cli binary available on PATH"
+provides:
+  - "command:signal-cli"
+satisfied-when:
+  - command-check:
+      command: signal-cli --version
+achieve:
+  - process:
+      command: brew
+      args:
+        - install
+        - signal-cli
+priority: 10

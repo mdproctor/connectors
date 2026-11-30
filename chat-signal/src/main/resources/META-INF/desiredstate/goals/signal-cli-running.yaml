@@ -1,0 +1,13 @@
+goal: signal-cli-running
+description: "signal-cli daemon accepting JSON-RPC connections"
+requires:
+  - signal-cli-installed
+satisfied-when:
+  - health-check:
+      url: http://localhost:7583/api/v1/rpc
+achieve:
+  - process:
+      command: signal-cli
+      args:
+        - daemon
+        - --tcp

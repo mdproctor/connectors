@@ -1,0 +1,16 @@
+playbook: "1.0"
+schema: connector-setup
+---
+#@goal(signal-phone-manual)
+#@description("Enter a phone number manually")
+#@provides(signal-number)
+#@priority(10)
+#@cost(1)
+
+satisfied-when:
+  - field-present:
+      field: number
+
+achieve:
+  - prompt-field:
+      field: number

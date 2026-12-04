@@ -3,7 +3,7 @@ schema: connector-setup
 ---
 #@goal(signal-registered)
 #@description("Signal number registered and verified via signal-cli")
-#@requires(signal-cli-running, capability: sms, sub: receive)
+#@requires(signal-cli-running, capability: signal-number)
 #@human-gating(PROVISION_ONLY)
 
 satisfied-when:

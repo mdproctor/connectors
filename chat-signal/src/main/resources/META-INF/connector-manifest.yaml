@@ -32,10 +32,6 @@ connector:
   provides:
     - capability: chat
       sub: [messaging, discovery, members, reactions, channel-management, member-management]
-  requires:
-    - capability: sms
-      sub: [receive]
-      reason: "SMS verification code during registration"
   setup-playbook: playbooks/signal-registration.yaml
   health:
     endpoint: "${casehub.signal.api-url:http://localhost:7583}/api/v1/rpc"

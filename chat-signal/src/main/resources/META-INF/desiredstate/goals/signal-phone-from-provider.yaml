@@ -1,0 +1,18 @@
+playbook: "1.0"
+schema: connector-setup
+---
+#@goal(signal-phone-from-provider)
+#@description("Select from a configured SMS provider")
+#@provides(signal-number)
+#@priority(5)
+#@cost(2)
+#@requires(capability: sms, sub: receive)
+
+satisfied-when:
+  - field-present:
+      field: number
+
+achieve:
+  - select-number:
+      capability: number-info
+      filter: {capabilities: SMS}

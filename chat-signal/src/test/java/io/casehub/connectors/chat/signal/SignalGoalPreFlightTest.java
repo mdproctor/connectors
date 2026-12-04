@@ -15,27 +15,30 @@
  */
 package io.casehub.connectors.chat.signal;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import io.casehub.desiredstate.goal.GoalDefinition;
 import io.casehub.desiredstate.goal.GoalPlanner;
 import io.casehub.desiredstate.goal.InMemoryGoalRegistry;
+import io.casehub.desiredstate.goal.ResolutionCandidate;
 import io.casehub.desiredstate.goal.ResolvedGoalGraph;
 import io.casehub.desiredstate.goal.playbook.GoalPreFlightAdapter;
 import io.casehub.desiredstate.goal.playbook.PreFlightSequence;
 import io.casehub.desiredstate.goal.playbook.PreFlightStep;
-import io.casehub.desiredstate.goal.resolver.BackwardChainingGoalPlanner;
+import io.casehub.desiredstate.goal.resolver.GoalResolver;
 import io.casehub.desiredstate.goal.yaml.GoalYamlParser;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class SignalGoalPreFlightTest {
 
     private final GoalYamlParser parser = new GoalYamlParser();
-    private final GoalPlanner planner = new BackwardChainingGoalPlanner();
+    private final GoalPlanner planner = new GoalResolver();
     private final GoalPreFlightAdapter adapter = new GoalPreFlightAdapter();
     private InMemoryGoalRegistry registry;
 
@@ -46,7 +49,9 @@ class SignalGoalPreFlightTest {
                 "signal-cli-installed.yaml",
                 "signal-cli-running.yaml",
                 "sms-receive.yaml",
-                "signal-registered.yaml"
+                "signal-registered.yaml",
+                "signal-phone-manual.yaml",
+                "signal-phone-from-provider.yaml"
         };
         for (String file : goalFiles) {
             try (InputStream in = getClass().getClassLoader()
@@ -58,11 +63,13 @@ class SignalGoalPreFlightTest {
     }
 
     @Test
-    void allFourGoalsDiscoveredFromClasspath() {
+    void allSixGoalsDiscoveredFromClasspath() {
         assertThat(registry.resolve("signal-cli-installed")).isPresent();
         assertThat(registry.resolve("signal-cli-running")).isPresent();
         assertThat(registry.resolve("sms-receive")).isPresent();
         assertThat(registry.resolve("signal-registered")).isPresent();
+        assertThat(registry.resolve("signal-phone-manual")).isPresent();
+        assertThat(registry.resolve("signal-phone-from-provider")).isPresent();
     }
 
     @Test
@@ -75,8 +82,8 @@ class SignalGoalPreFlightTest {
         assertThat(names).contains(
                 "signal-cli-installed",
                 "signal-cli-running",
-                "sms-receive",
                 "signal-registered");
+        assertThat(names).containsAnyOf("signal-phone-manual", "signal-phone-from-provider");
     }
 
     @Test
@@ -104,7 +111,7 @@ class SignalGoalPreFlightTest {
         List<String> stepTypes = sequence.steps().stream()
                 .map(PreFlightStep::stepType)
                 .toList();
-        assertThat(stepTypes).contains("process", "manual", "http");
+        assertThat(stepTypes).contains("process");
     }
 
     @Test
@@ -141,6 +148,57 @@ class SignalGoalPreFlightTest {
         try (InputStream in = getClass().getClassLoader()
                 .getResourceAsStream("META-INF/connector-manifest.yaml")) {
             assertThat(in).as("connector-manifest.yaml still on classpath").isNotNull();
+        }
+    }
+
+    @Nested
+    class ResolutionCandidates {
+
+        @Test
+        void signalNumberResolutionWithoutSmsProvider() {
+            List<ResolutionCandidate> candidates = registry.resolutionCandidates(
+                    "signal-number", goal -> false);
+
+            assertThat(candidates).hasSize(2);
+
+            ResolutionCandidate manual = candidates.stream()
+                                                   .filter(c -> c.goal().name().equals("signal-phone-manual"))
+                                                   .findFirst().orElseThrow();
+            assertThat(manual.available()).isTrue();
+            assertThat(manual.unmetRequires()).isEmpty();
+
+            ResolutionCandidate fromProvider = candidates.stream()
+                                                         .filter(c -> c.goal().name().equals("signal-phone-from-provider"))
+                                                         .findFirst().orElseThrow();
+            assertThat(fromProvider.available()).isFalse();
+            assertThat(fromProvider.unmetRequires()).containsExactly("sms/receive");
+        }
+
+        @Test
+        void signalNumberResolutionWithSmsProviderAvailable() {
+            List<ResolutionCandidate> candidates = registry.resolutionCandidates(
+                    "signal-number",
+                    goal -> "sms-receive".equals(goal.name()));
+
+            assertThat(candidates).hasSize(2);
+            assertThat(candidates).allMatch(ResolutionCandidate::available);
+        }
+
+        @Test
+        void manualEntryHigherPriorityThanProvider() {
+            List<ResolutionCandidate> candidates = registry.resolutionCandidates(
+                    "signal-number", goal -> false);
+
+            assertThat(candidates.get(0).goal().name()).isEqualTo("signal-phone-manual");
+            assertThat(candidates.get(1).goal().name()).isEqualTo("signal-phone-from-provider");
+        }
+
+        @Test
+        void registeredGoalRequiresSignalNumberCapability() {
+            GoalDefinition registered = registry.resolve("signal-registered").orElseThrow();
+            assertThat(registered.requires()).anyMatch(req ->
+                                                               req instanceof io.casehub.desiredstate.goal.GoalRequirement.Capability cap
+                                                               && "signal-number".equals(cap.name()));
         }
     }
 }
